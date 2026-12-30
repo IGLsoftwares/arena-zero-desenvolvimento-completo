@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ABILITY_LIBRARY, ACCESSORIES, BODY_TYPES, BROW_STYLES, CLASS_LIST, CLASSES, DEFAULT_APPEARANCE, ELEMENTS, EYE_STYLES,
-  HAIR_STYLES, MARKINGS, OUTFITS, SKIN_TONES, WEAPONS, sanitizeName,
+  HAIR_STYLES, MARKINGS, OUTFITS, SKIN_TONES, WEAPONS, sanitizeName, FACE_SHAPES, FACIAL_HAIR, GLOVES, SHOES, BOTTOMS, ACCESSORY_CONFLICTS,
   type AppearanceConfig, type ClassId, type CustomCharacter, type Element,
 } from '@arena-zero/shared';
 import { useApp } from '../app/context';
@@ -50,19 +50,43 @@ export function CreatorPage({ edit }: { edit?: CustomCharacter }) {
   const toggleAcc = (id: AppearanceConfig['accessories'][number]) => {
     const has = a.accessories.includes(id);
     if (!has && a.accessories.length >= 4) { toast('Máximo de 4 acessórios'); return; }
-    setA({ accessories: has ? a.accessories.filter((x) => x !== id) : [...a.accessories, id] });
+    if (has) { setA({ accessories: a.accessories.filter((x) => x !== id) }); return; }
+    // ao vestir uma peça, tira as que ocupam o mesmo lugar (ex.: capacete tira o boné)
+    const clash = ACCESSORY_CONFLICTS[id] ?? [];
+    const kept = a.accessories.filter((x) => !clash.includes(x) && !(ACCESSORY_CONFLICTS[x] ?? []).includes(id));
+    if (kept.length < a.accessories.length) toast('Acessório incompatível removido');
+    setA({ accessories: [...kept, id] });
   };
   const randomize = () => {
     const r = <T,>(l: readonly T[]) => l[Math.floor(Math.random() * l.length)];
     const k = r(CLASS_LIST);
     const pool = [...k.abilityPool].sort(() => Math.random() - 0.5);
+    // combinações coerentes: barba só em corpo masculino (ou às vezes andrógino); luva de boxe só sem arma;
+    // acessórios sem conflito (capacete x boné x chifres...); roupa esportiva com tênis ou pé descalço
+    const body = r(BODY_TYPES).id;
+    const hairStyle = r(HAIR_STYLES).id;
+    const outfit = r(OUTFITS).id;
+    const unarmed = k.id === 'lutador';
+    const accs: string[] = [];
+    for (const x of [...ACCESSORIES].sort(() => Math.random() - 0.5)) {
+      if (accs.length >= 2) break;
+      if (accs.some((y) => (ACCESSORY_CONFLICTS[y] ?? []).includes(x.id) || (ACCESSORY_CONFLICTS[x.id] ?? []).includes(y))) continue;
+      if (hairStyle === 'crespo' && (x.id === 'bone' || x.id === 'capacete')) continue;
+      accs.push(x.id);
+    }
+    const sporty = outfit === 'regata' || outfit === 'rashguard' || outfit === 'moletom';
     setC({
       name: c.name, classId: k.id, style: r(k.styles).id, element: r(ELEMENTS).id, abilities: [pool[0], pool[1], pool[2]], ultimate: r(k.ultimatePool),
       appearance: {
-        ...a, body: r(BODY_TYPES).id, height: 0.92 + Math.random() * 0.18, build: Math.random(), skin: r(SKIN_TONES), hairStyle: r(HAIR_STYLES).id,
+        ...a, body, height: 0.92 + Math.random() * 0.18, build: Math.random(), skin: r(SKIN_TONES), hairStyle,
         hairColor: r(HAIR), hairTip: r(PALETTE), eyeStyle: r(EYE_STYLES).id, eyeColor: r(PALETTE), eyeGlow: Math.random() < 0.4, brows: r(BROW_STYLES).id,
-        outfit: r(OUTFITS).id, primary: r(PALETTE), secondary: r(PALETTE), accent: r(PALETTE), accessories: [...ACCESSORIES].sort(() => Math.random() - 0.5).slice(0, 2).map((x) => x.id),
+        outfit, primary: r(PALETTE), secondary: r(PALETTE), accent: r(PALETTE), accessories: accs as typeof a.accessories,
         auraColor: r(PALETTE), auraIntensity: Math.random(), marking: r(MARKINGS).id, weapon: 'auto',
+        faceShape: r(FACE_SHAPES).id,
+        facialHair: body === 'masc' || (body === 'neutro' && Math.random() < 0.3) ? r(FACIAL_HAIR).id : 'nenhum',
+        gloves: unarmed ? r(GLOVES).id : r(GLOVES.filter((g) => g.id === 'nenhuma' || g.id === 'faixas')).id,
+        shoes: sporty ? r(SHOES.filter((x) => x.id === 'tenis' || x.id === 'descalco')).id : outfit === 'armadura' ? 'botas' : r(SHOES).id,
+        bottoms: 'padrao', bottomColor: Math.random() < 0.5 ? r(PALETTE) : undefined,
       },
     });
     sfx('uiConfirm');
@@ -97,8 +121,10 @@ export function CreatorPage({ edit }: { edit?: CustomCharacter }) {
             <div className="field"><span>Penteado</span><Seg options={HAIR_STYLES.map((h) => ({ id: h.id, label: h.label }))} value={a.hairStyle} onChange={(v) => setA({ hairStyle: v })} /></div>
             <div className="field"><span>Cor</span><Swatches colors={HAIR} value={a.hairColor} onChange={(v) => setA({ hairColor: v })} /></div>
             <div className="field"><span>Pontas (degradê)</span><Swatches colors={PALETTE} value={a.hairTip} onChange={(v) => setA({ hairTip: v })} /></div>
+            <div className="field"><span>Barba e bigode</span><Seg options={FACIAL_HAIR.map((f) => ({ id: f.id, label: f.label }))} value={a.facialHair ?? 'nenhum'} onChange={(v) => setA({ facialHair: v })} /></div>
           </>}
           {tab === 'rosto' && <>
+            <div className="field"><span>Formato do rosto</span><Seg options={FACE_SHAPES.map((f) => ({ id: f.id, label: f.label }))} value={a.faceShape ?? 'oval'} onChange={(v) => setA({ faceShape: v })} /></div>
             <div className="field"><span>Olhos</span><Seg options={EYE_STYLES.map((e) => ({ id: e.id, label: e.label }))} value={a.eyeStyle} onChange={(v) => setA({ eyeStyle: v })} /></div>
             <div className="field"><span>Cor dos olhos</span><Swatches colors={PALETTE} value={a.eyeColor} onChange={(v) => setA({ eyeColor: v })} /></div>
             <Toggle label="Olhos brilhantes" value={a.eyeGlow} onChange={(v) => setA({ eyeGlow: v })} />
@@ -110,6 +136,10 @@ export function CreatorPage({ edit }: { edit?: CustomCharacter }) {
             <div className="field"><span>Cor principal</span><Swatches colors={PALETTE} value={a.primary} onChange={(v) => setA({ primary: v })} /></div>
             <div className="field"><span>Cor secundária</span><Swatches colors={PALETTE} value={a.secondary} onChange={(v) => setA({ secondary: v })} /></div>
             <div className="field"><span>Detalhes</span><Swatches colors={PALETTE} value={a.accent} onChange={(v) => setA({ accent: v })} /></div>
+            <div className="field"><span>Calça / shorts</span><Seg options={BOTTOMS.map((o) => ({ id: o.id, label: o.label }))} value={a.bottoms ?? 'padrao'} onChange={(v) => setA({ bottoms: v })} /></div>
+            <div className="field"><span>Cor da calça / shorts</span><Swatches colors={PALETTE} value={a.bottomColor ?? a.secondary} onChange={(v) => setA({ bottomColor: v })} /></div>
+            <div className="field"><span>Calçado</span><Seg options={SHOES.map((o) => ({ id: o.id, label: o.label }))} value={a.shoes ?? 'padrao'} onChange={(v) => setA({ shoes: v })} /></div>
+            <div className="field"><span>Luvas</span><Seg options={GLOVES.map((o) => ({ id: o.id, label: o.label }))} value={a.gloves ?? 'nenhuma'} onChange={(v) => setA({ gloves: v })} /></div>
           </>}
           {tab === 'acessorios' && <>
             <div className="field"><span>Acessórios (até 4)</span>

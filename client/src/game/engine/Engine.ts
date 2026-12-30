@@ -195,7 +195,8 @@ export class Engine {
       s.reflector.enabled = this.quality.reflections;
       s.reflector.reflectAll = this.quality.reflectAll;
       if (s.reflector.enabled) s.reflector.update(r, s.scene, s.camera);
-      s.reflector.uniforms.uReflStrength.value = s.reflector.enabled ? (s.reflector.mesh.userData.reflStrength ?? 1) : 0;
+      // reflexos contidos por padrão (o chão espelhado exagerado atrapalha a leitura dos lutadores)
+      s.reflector.uniforms.uReflStrength.value = s.reflector.enabled ? (s.reflector.mesh.userData.reflStrength ?? 1) * 0.55 : 0;
     }
     if (this.quality.shadows) r.shadowMap.needsUpdate = true;
     if (this.quality.post) {

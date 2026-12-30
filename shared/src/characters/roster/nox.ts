@@ -21,7 +21,7 @@ export const NOX: RosterCharacter = {
     hairStyle: 'franja', hairColor: '#0c0c12', hairTip: '#ff2b5e',
     eyeStyle: 'felino', eyeColor: '#ff2b5e', eyeGlow: true, brows: 'finas',
     outfit: 'traje', primary: '#101015', secondary: '#2b0f1c', accent: '#ff2b5e',
-    accessories: ['mascara', 'cachecol', 'capa'], weapon: 'adagas', auraColor: '#ff2b5e', auraIntensity: 0.75, marking: 'nenhuma',
+    accessories: ['mascara', 'cachecol', 'capa'], weapon: 'adagas', auraColor: '#ff2b5e', auraIntensity: 0.75, marking: 'nenhuma', faceShape: 'fino', gloves: 'mma', shoes: 'botas', bottoms: 'calca',
   },
   specials: [
     kunaiSpread({ id: 'nox_s1', name: 'Kunai Umbral', element: 'shadow', damage: 36, vfx: 'shadowKunai', description: 'Três lâminas de sombra em leque.' }),

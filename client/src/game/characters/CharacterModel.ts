@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { AppearanceConfig, ClassId } from '@arena-zero/shared';
 import { createCharacterMaterial, createHairMaterial, createOutlineMaterial, createPropMaterial, createRimUniforms, type RimUniforms } from '../engine/materials';
 import { POSE_BONES, type Pose, NB } from '../animations/poses';
-import { buildBody, buildFaceGeometry, headCenter, palette, type Palette } from './body';
+import { buildBody, buildFaceGeometry, headCenter, palette, setHeadShape, type Palette } from './body';
 import { buildAccessories, buildWeapons, resolveWeapon, type WeaponBuild } from './equipment';
 import { faceTextures, type Expression } from './face';
 import { buildHair } from './hair';
@@ -68,6 +68,7 @@ export class CharacterModel {
     this.rim = createRimUniforms(a.auraColor, 0.18 + a.auraIntensity * 0.3);
 
     const bodyB = new SkinnedBuilder(this.rig);
+    setHeadShape(a.faceShape);
     buildBody(a, this.rig, bodyB, this.palette);
     const acc = buildAccessories(a, this.rig, bodyB, this.palette);
     const hairB = new SkinnedBuilder(this.rig);

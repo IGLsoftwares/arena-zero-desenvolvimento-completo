@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { AppearanceConfig, ClassId } from '@arena-zero/shared';
 import { createFighterModel, type FighterModel } from '../characters/ModelLibrary';
-import { clipFor, compile, ease, lerpPose, POSE_LEN, scenePose, STANCES, type Pose } from '../animations/poses';
+import { clipFor, compile, ease, lerpPose, POSE_LEN, scenePose, stanceFor, type Pose } from '../animations/poses';
 import type { Engine, GameScene } from '../engine/Engine';
 import { defaultGrading, type Grading } from '../engine/PostProcessing';
 import { TEX } from '../engine/ProceduralTextures';
@@ -9,7 +9,7 @@ import { makeFloor } from '../arenas/Arena';
 import { ambientParticles, createSky, lightBeam } from '../arenas/procedural';
 import type { PlanarReflector } from '../engine/PlanarReflector';
 
-export interface ShowcaseEntry { appearance: AppearanceConfig; classId: ClassId; anims?: string[]; victory?: string; intro?: string; /** GLB opcional do personagem do elenco */ modelUrl?: string }
+export interface ShowcaseEntry { appearance: AppearanceConfig; classId: ClassId; anims?: string[]; victory?: string; intro?: string; /** GLB opcional do personagem do elenco */ modelUrl?: string; /** estilo de luta (postura própria) */ style?: string }
 
 class Showcase {
   model: FighterModel;
@@ -22,7 +22,7 @@ class Showcase {
 
   constructor(e: ShowcaseEntry, fabric: THREE.Texture | null, shadows: boolean) {
     this.model = createFighterModel(e.appearance, e.classId, { outlines: true, fabric, shadows }, e.modelUrl);
-    this.stance = compile(STANCES[e.classId]);
+    this.stance = compile(stanceFor(e.classId, e.style));
     const anims = e.anims?.length ? e.anims : ['heavyPunch'];
     this.actions = anims.map((a) => { const c = clipFor(a, e.classId); const st = Array.isArray(c.strike) ? c.strike[0] : c.strike; return { wind: compile(c.wind), strike: compile(st) }; });
     if (e.victory) { const [a, b] = scenePose(e.victory, e.classId); this.actions.push({ wind: compile(a), strike: compile(b) }); }
@@ -72,8 +72,8 @@ export class ShowcaseScene implements GameScene {
   private ringMat: THREE.MeshBasicMaterial;
   private detach: (() => void)[] = [];
   autoRotate = true;
-  /** layout: 'center' (1 personagem), 'versus' (2 lados), 'menu' (à direita) */
-  layout: 'center' | 'versus' | 'menu' = 'center';
+  /** layout: 'center' (1 personagem), 'versus' (2 lados), 'menu' (à direita), 'select' (à direita, girável) */
+  layout: 'center' | 'versus' | 'menu' | 'select' = 'center';
   zoom = 1;
 
   constructor(private engine: Engine, accent = '#ff2e4d') {
@@ -157,7 +157,7 @@ export class ShowcaseScene implements GameScene {
       this.camera.lookAt(0, 1.0, 0);
     } else {
       const a = this.layout === 'menu' ? Math.sin(t * 0.12) * 0.5 : this.yaw;
-      const lookX = this.layout === 'menu' ? -0.9 : 0;
+      const lookX = this.layout === 'menu' ? -0.9 : this.layout === 'select' ? -1.05 : 0;
       this.camera.position.set(Math.sin(a) * r + lookX, 1.3, Math.cos(a) * r);
       this.camera.lookAt(lookX, 1.0, 0);
     }

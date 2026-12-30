@@ -1,6 +1,6 @@
 import type { FighterDef, FighterState, MoveDef, SimState } from '@arena-zero/shared';
 import type { Expression } from '../characters/face';
-import { POSE_BONES, POSE_LEN, clipFor, compile, ease, lerpPose, scenePose, statePose, STANCES, type Pose } from './poses';
+import { POSE_BONES, POSE_LEN, clipFor, compile, ease, lerpPose, scenePose, statePose, stanceFor, type Pose } from './poses';
 
 interface CompiledClip { wind: Pose; strikes: Pose[]; recover: Pose | null; cycle: number }
 
@@ -71,8 +71,8 @@ export class Animator {
   /** nome do osso que lidera o golpe atual (para rastros) */
   trailBone: 'handR' | 'handL' | 'footR' | 'footL' | 'weapon' | null = null;
 
-  constructor(readonly cls: string, readonly scene: SceneInfo, readonly armed: boolean) {
-    this.stance = compile(STANCES[cls] ?? STANCES.lutador);
+  constructor(readonly cls: string, readonly scene: SceneInfo, readonly armed: boolean, style?: string) {
+    this.stance = compile(stanceFor(cls, style));
     this.out.set(this.stance);
   }
 

@@ -29,7 +29,7 @@ export function defaultGrading(): Grading {
   return {
     exposure: 1, contrast: 1.05, saturation: 1.08, temperature: 0, tint: 0,
     lift: new THREE.Vector3(0, 0, 0), gamma: new THREE.Vector3(1, 1, 1), gain: new THREE.Vector3(1, 1, 1),
-    vignette: 0.35, bloomStrength: 0.85, bloomRadius: 0.55, bloomThreshold: 1.0,
+    vignette: 0.35, bloomStrength: 0.6, bloomRadius: 0.5, bloomThreshold: 1.0,
     flash: 0, chromatic: 0, desaturate: 0, darken: 0,
   };
 }

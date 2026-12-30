@@ -21,7 +21,7 @@ export const YUZUKI: RosterCharacter = {
     hairStyle: 'rabo', hairColor: '#e8f4ff', hairTip: '#5ef2ff',
     eyeStyle: 'sereno', eyeColor: '#5ef2ff', eyeGlow: true, brows: 'finas',
     outfit: 'quimono', primary: '#1a2740', secondary: '#e9f2ff', accent: '#5ef2ff',
-    accessories: ['brincos', 'ombreiras'], weapon: 'katana', auraColor: '#5ef2ff', auraIntensity: 0.7, marking: 'nenhuma',
+    accessories: ['brincos', 'ombreiras'], weapon: 'katana', auraColor: '#5ef2ff', auraIntensity: 0.7, marking: 'nenhuma', faceShape: 'oval',
   },
   specials: [
     groundWave({ id: 'yuzuki_s1', name: 'Corte Vendaval', element: 'wind', damage: 82, speed: 0.17, vfx: 'windSlash', anim: 'slashWave', description: 'Um corte de vento que avança pelo chão.' }),

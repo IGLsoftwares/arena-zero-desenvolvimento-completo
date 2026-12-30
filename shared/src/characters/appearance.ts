@@ -12,6 +12,10 @@ export const HAIR_STYLES = [
   { id: 'marias', label: 'Maria-chiquinha' },
   { id: 'franja', label: 'Franja lateral' },
   { id: 'coque', label: 'Coque samurai' },
+  { id: 'cacheado', label: 'Cacheado' },
+  { id: 'crespo', label: 'Crespo volumoso' },
+  { id: 'raspado', label: 'Raspado' },
+  { id: 'careca', label: 'Careca' },
 ] as const;
 
 export const EYE_STYLES = [
@@ -37,6 +41,9 @@ export const OUTFITS = [
   { id: 'traje', label: 'Traje furtivo' },
   { id: 'quimono', label: 'Quimono' },
   { id: 'jaqueta', label: 'Jaqueta urbana' },
+  { id: 'regata', label: 'Regata esportiva' },
+  { id: 'moletom', label: 'Moletom com capuz' },
+  { id: 'rashguard', label: 'Rash guard (MMA)' },
 ] as const;
 
 export const ACCESSORIES = [
@@ -50,6 +57,55 @@ export const ACCESSORIES = [
   { id: 'aureola', label: 'Auréola' },
   { id: 'visor', label: 'Visor' },
   { id: 'orbes', label: 'Orbes flutuantes' },
+  { id: 'bone', label: 'Boné' },
+  { id: 'oculos', label: 'Óculos escuros' },
+  { id: 'colar', label: 'Colar' },
+  { id: 'pulseiras', label: 'Pulseiras' },
+  { id: 'capacete', label: 'Capacete de treino' },
+] as const;
+
+/** Acessórios que ocupam o mesmo lugar (não combinam entre si). */
+export const ACCESSORY_CONFLICTS: Record<string, string[]> = {
+  capacete: ['bone', 'chifres', 'aureola', 'faixa', 'visor', 'mascara'],
+  bone: ['capacete', 'chifres', 'aureola', 'faixa'],
+  chifres: ['bone', 'capacete'],
+  visor: ['oculos', 'capacete'],
+  oculos: ['visor'],
+};
+
+export const FACE_SHAPES = [
+  { id: 'oval', label: 'Oval' },
+  { id: 'redondo', label: 'Redondo' },
+  { id: 'quadrado', label: 'Quadrado' },
+  { id: 'fino', label: 'Fino' },
+] as const;
+
+export const FACIAL_HAIR = [
+  { id: 'nenhum', label: 'Nenhum' },
+  { id: 'barba', label: 'Barba cheia' },
+  { id: 'barba_curta', label: 'Barba curta' },
+  { id: 'cavanhaque', label: 'Cavanhaque' },
+  { id: 'bigode', label: 'Bigode' },
+] as const;
+
+export const GLOVES = [
+  { id: 'nenhuma', label: 'Mãos livres' },
+  { id: 'faixas', label: 'Faixas de mão' },
+  { id: 'mma', label: 'Luvas de MMA' },
+  { id: 'boxe', label: 'Luvas de boxe' },
+] as const;
+
+export const SHOES = [
+  { id: 'padrao', label: 'Da roupa' },
+  { id: 'tenis', label: 'Tênis' },
+  { id: 'botas', label: 'Botas' },
+  { id: 'descalco', label: 'Descalço' },
+] as const;
+
+export const BOTTOMS = [
+  { id: 'padrao', label: 'Da roupa' },
+  { id: 'shorts', label: 'Shorts de luta' },
+  { id: 'calca', label: 'Calça esportiva' },
 ] as const;
 
 export const WEAPONS = [
@@ -86,6 +142,11 @@ export type Accessory = (typeof ACCESSORIES)[number]['id'];
 export type WeaponId = (typeof WEAPONS)[number]['id'];
 export type Marking = (typeof MARKINGS)[number]['id'];
 export type BodyType = (typeof BODY_TYPES)[number]['id'];
+export type FaceShape = (typeof FACE_SHAPES)[number]['id'];
+export type FacialHair = (typeof FACIAL_HAIR)[number]['id'];
+export type GloveId = (typeof GLOVES)[number]['id'];
+export type ShoeId = (typeof SHOES)[number]['id'];
+export type BottomId = (typeof BOTTOMS)[number]['id'];
 
 export interface AppearanceConfig {
   body: BodyType;
@@ -109,6 +170,14 @@ export interface AppearanceConfig {
   auraColor: string;
   auraIntensity: number;
   marking: Marking;
+  /** Campos da reformulação visual (opcionais: personagens salvos antes continuam válidos). */
+  faceShape?: FaceShape;
+  facialHair?: FacialHair;
+  gloves?: GloveId;
+  shoes?: ShoeId;
+  bottoms?: BottomId;
+  /** Cor independente da calça/shorts (padrão: a secundária). */
+  bottomColor?: string;
 }
 
 export const SKIN_TONES = ['#ffe3d1', '#f6cfb4', '#e8b48f', '#c98d66', '#9c6644', '#6e4630', '#4a2f22', '#d9e4f0'];
@@ -135,6 +204,11 @@ export const DEFAULT_APPEARANCE: AppearanceConfig = {
   auraColor: '#ff2e4d',
   auraIntensity: 0.6,
   marking: 'nenhuma',
+  faceShape: 'oval',
+  facialHair: 'nenhum',
+  gloves: 'nenhuma',
+  shoes: 'padrao',
+  bottoms: 'padrao',
 };
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
@@ -173,6 +247,12 @@ export function sanitizeAppearance(input: unknown): AppearanceConfig {
     auraColor: hex(a.auraColor, d.auraColor),
     auraIntensity: num(a.auraIntensity, 0, 1, d.auraIntensity),
     marking: pick(a.marking, MARKINGS, d.marking),
+    faceShape: pick(a.faceShape, FACE_SHAPES, 'oval'),
+    facialHair: pick(a.facialHair, FACIAL_HAIR, 'nenhum'),
+    gloves: pick(a.gloves, GLOVES, 'nenhuma'),
+    shoes: pick(a.shoes, SHOES, 'padrao'),
+    bottoms: pick(a.bottoms, BOTTOMS, 'padrao'),
+    ...(typeof a.bottomColor === 'string' && HEX.test(a.bottomColor) ? { bottomColor: a.bottomColor.toLowerCase() } : {}),
   };
 }
 

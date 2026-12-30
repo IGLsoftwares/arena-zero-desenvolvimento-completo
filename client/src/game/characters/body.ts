@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { AppearanceConfig } from '@arena-zero/shared';
+import type { AppearanceConfig, FaceShape } from '@arena-zero/shared';
 import { SURF } from '../engine/materials';
 import { limb, limbWeights, type SkinnedBuilder, type Weights } from './meshBuilder';
 import type { BoneName, Rig } from './skeleton';
@@ -113,6 +113,47 @@ function painter(a: AppearanceConfig, c: Palette, hipsY: number): (part: Part, w
         if (part === 'foot') return [c.secondary, S.CLOTH];
         return [c.secondary, S.CLOTH];
       }
+      case 'regata': {
+        // regata esportiva: braços de fora, faixa lateral, gola canoa
+        if (part === 'torso' || part === 'bust') {
+          if (h > 0.4 && ax > 0.075) return [c.skin, S.SKIN];
+          if (h > 0.43 && front) return [c.skin, S.SKIN];
+          if (ax > 0.135 && ax < 0.15 && h > 0.12) return [c.accent, S.CLOTH];
+          if (h > 0.05 && h < 0.085) return [c.dark, S.RUBBER];
+          return [c.primary, S.CLOTH];
+        }
+        if (part === 'neck' || part === 'upperArm' || part === 'deltoid' || part === 'forearm' || part === 'hand') return [c.skin, S.SKIN];
+        if (part === 'foot') return [c.secondary, S.LEATHER];
+        return [c.secondary, S.CLOTH];
+      }
+      case 'moletom': {
+        if (part === 'torso' || part === 'bust') {
+          if (front && h > 0.12 && h < 0.24 && ax < 0.08) return [c.dark, S.CLOTH]; // bolso canguru
+          if (front && h > 0.3 && ax < 0.012) return [c.accent, S.CLOTH]; // zíper/cadarço
+          if (h < 0.05) return [c.dark, S.CLOTH]; // barra canelada
+          return [c.primary, S.CLOTH];
+        }
+        if (part === 'neck') return [c.skin, S.SKIN];
+        if (part === 'upperArm' || part === 'deltoid') return [c.primary, S.CLOTH];
+        if (part === 'forearm') return -l.y > 0.21 ? [c.dark, S.CLOTH] : [c.primary, S.CLOTH];
+        if (part === 'hand') return [c.skin, S.SKIN];
+        if (part === 'foot') return [c.secondary, S.RUBBER];
+        return [c.secondary, S.CLOTH];
+      }
+      case 'rashguard': {
+        // camisa de compressão: tecido liso brilhante com painéis laterais
+        if (part === 'torso' || part === 'bust') {
+          if (ax > 0.12 && h > 0.08) return [c.secondary, S.SILK];
+          if (front && h > 0.28 && h < 0.34 && ax < 0.05) return [c.accent, S.RUBBER];
+          return [c.primary, S.SILK];
+        }
+        if (part === 'neck') return [c.skin, S.SKIN];
+        if (part === 'upperArm' || part === 'deltoid') return Math.abs(l.x) > 0.03 && Math.abs(l.z) < 0.02 ? [c.accent, S.SILK] : [c.primary, S.SILK];
+        if (part === 'forearm') return -l.y > 0.12 ? [c.skin, S.SKIN] : [c.primary, S.SILK];
+        if (part === 'hand') return [c.skin, S.SKIN];
+        if (part === 'foot') return [c.skin, S.SKIN];
+        return [c.secondary, S.CLOTH];
+      }
       case 'jaqueta':
       default: {
         if (part === 'torso' || part === 'bust') {
@@ -132,6 +173,54 @@ function painter(a: AppearanceConfig, c: Palette, hipsY: number): (part: Part, w
   };
 }
 
+/** Shorts e regata/rash guard usam shorts por padrão; moletom usa calça. */
+export function bottomsOf(a: AppearanceConfig): 'padrao' | 'shorts' | 'calca' {
+  if (a.bottoms && a.bottoms !== 'padrao') return a.bottoms;
+  return a.outfit === 'regata' || a.outfit === 'rashguard' ? 'shorts' : a.outfit === 'moletom' ? 'calca' : 'padrao';
+}
+
+/**
+ * Sobreposição de peças escolhidas à parte (calça/shorts, calçado, luvas) sobre a pintura da roupa.
+ * Assim o jogador combina peças com cores independentes sem multiplicar o número de roupas.
+ */
+function withPieces(a: AppearanceConfig, c: Palette, hipsY: number, base: (part: Part, w: THREE.Vector3, l: THREE.Vector3) => Paint) {
+  const S = SURF;
+  const bottoms = bottomsOf(a);
+  const pants = a.bottomColor ? new THREE.Color(a.bottomColor) : c.secondary;
+  const shoes = a.shoes ?? 'padrao';
+  const gloves = a.gloves ?? 'nenhuma';
+  const white = new THREE.Color('#ece8df');
+  return (part: Part, w: THREE.Vector3, l: THREE.Vector3): Paint => {
+    // calçado
+    if (part === 'foot') {
+      if (shoes === 'descalco') return [c.skin, S.SKIN];
+      if (shoes === 'tenis') return l.y < -0.07 ? [white, S.RUBBER] : Math.abs(l.x) < 0.012 && l.z > 0.02 ? [white, S.CLOTH] : [c.primary, S.CLOTH];
+      if (shoes === 'botas') return l.y < -0.075 ? [c.dark.clone().multiplyScalar(0.6), S.RUBBER] : [c.dark, S.LEATHER];
+    }
+    if (part === 'shin' && shoes === 'botas' && -l.y > 0.22) return -l.y < 0.24 ? [c.accent, S.LEATHER] : [c.dark, S.LEATHER];
+    if (part === 'shin' && shoes === 'descalco' && -l.y > 0.33 && bottoms !== 'calca') return [c.skin, S.SKIN];
+    // calça / shorts: o quadril (parte baixa do tronco) também é da peça de baixo
+    if ((bottoms === 'shorts' || bottoms === 'calca') && part === 'torso' && w.y - hipsY < 0.035) return [pants, S.CLOTH];
+    if (bottoms === 'shorts' && (part === 'thigh' || part === 'shin')) {
+      if (part === 'thigh' && -l.y < 0.19) return [pants, S.CLOTH];
+      if (part === 'shin' && shoes === 'botas' && -l.y > 0.22) return [c.dark, S.LEATHER];
+      return [c.skin, S.SKIN];
+    }
+    if (bottoms === 'calca' && (part === 'thigh' || part === 'shin')) {
+      if (Math.abs(l.x) > 0.045 && Math.abs(l.z) < 0.014) return [c.accent, S.CLOTH]; // faixa lateral
+      if (part === 'shin' && -l.y > 0.34) return [c.dark, S.CLOTH]; // punho
+      return [pants, S.CLOTH];
+    }
+    // luvas
+    if (part === 'hand' && gloves === 'mma') return [c.dark, S.LEATHER];
+    if (part === 'hand' && gloves === 'faixas') return [white, S.CLOTH];
+    if (part === 'forearm' && gloves === 'faixas' && -l.y > p_faixa) return [white, S.CLOTH];
+    if (part === 'forearm' && gloves === 'boxe' && -l.y > 0.19) return [c.accent, S.LEATHER];
+    return base(part, w, l);
+  };
+}
+const p_faixa = 0.17;
+
 function torsoWeights(hipsY: number) {
   return (_l: THREE.Vector3, w: THREE.Vector3): Weights => {
     const h = w.y - hipsY;
@@ -150,14 +239,33 @@ export function headCenter(rig: Rig): THREE.Vector3 {
 }
 
 /** Deformação anime da cabeça (queixo afinado, crânio amplo). Aplicada à cabeça e ao decalque do rosto. */
+/** Formato do rosto do personagem em construção (a montagem é síncrona; ver setHeadShape). */
+let headShape: FaceShape = 'oval';
+/** Define o formato usado por deformHead (cabeça, rosto, máscara e barba seguem o mesmo crânio). */
+export function setHeadShape(f: FaceShape | undefined): void { headShape = f ?? 'oval'; }
+
+const SHAPES: Record<FaceShape, { taper: number; widen: number; chin: number; cheek: number }> = {
+  oval: { taper: 0.42, widen: 1, chin: 0.06, cheek: 0 },
+  redondo: { taper: 0.26, widen: 1.04, chin: 0.03, cheek: 0.05 },
+  quadrado: { taper: 0.2, widen: 1.06, chin: 0.04, cheek: 0.02 },
+  fino: { taper: 0.52, widen: 0.96, chin: 0.08, cheek: -0.02 },
+};
+
 export function deformHead(v: THREE.Vector3, R: number): void {
+  const sh = SHAPES[headShape];
   const y = v.y / R;
   v.z *= 0.95;
+  // maçãs do rosto (alargamento suave na altura dos olhos/bochechas)
+  if (y < 0.15 && y > -0.6) v.x *= 1 + sh.cheek * (1 - Math.abs(y + 0.2) / 0.45);
   if (y < -0.15) {
     const k = Math.pow((-y - 0.15) / 0.85, 1.25);
-    v.x *= 1 - 0.42 * k;
+    // mandíbula: quadrada estreita só no fim; fina afunila cedo
+    const kk = headShape === 'quadrado' ? Math.pow(k, 2.2) : k;
+    v.x *= (1 - sh.taper * kk) * (sh.widen + (1 - sh.widen) * (1 - k));
     v.z *= 1 - 0.18 * k;
-    if (v.z > 0) v.z += R * 0.06 * k;
+    if (v.z > 0) v.z += R * sh.chin * k;
+    if (headShape === 'quadrado' && y < -0.78) v.y = Math.max(v.y, -R * 0.9);
+    if (headShape === 'fino') v.y -= R * 0.05 * k;
   }
   if (y > 0.3) v.z -= R * 0.03 * (y - 0.3);
 }
@@ -184,7 +292,9 @@ export function buildBody(a: AppearanceConfig, rig: Rig, b: SkinnedBuilder, c: P
   const p = rig.p;
   const fem = a.body === 'fem' ? 1 : a.body === 'neutro' ? 0.5 : 0;
   const bf = 0.88 + a.build * 0.3;
-  const paint = painter(a, c, p.hipsY);
+  const paint = withPieces(a, c, p.hipsY, painter(a, c, p.hipsY));
+  const gloves = a.gloves ?? 'nenhuma';
+  const shoes = a.shoes ?? 'padrao';
   const col = (part: Part) => (w: THREE.Vector3, l: THREE.Vector3) => paint(part, w, l)[0];
   const sur = (part: Part) => (w: THREE.Vector3, l: THREE.Vector3) => paint(part, w, l)[1];
   const m4 = (x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1, rx = 0, ry = 0, rz = 0) =>
@@ -223,8 +333,13 @@ export function buildBody(a: AppearanceConfig, rig: Rig, b: SkinnedBuilder, c: P
   const hc = headCenter(rig);
   b.add(buildHeadGeometry(R), { bone: 'head', color: c.skin, surface: SURF.SKIN, matrix: m4(hc.x, hc.y, hc.z) });
   for (const sx of [1, -1]) {
-    const ear = new THREE.SphereGeometry(0.024, 10, 8);
-    b.add(ear, { bone: 'head', color: c.skin, surface: SURF.SKIN, matrix: m4(sx * R * 0.93, hc.y - R * 0.05, hc.z - R * 0.08, 0.45, 1, 0.75) });
+    // orelha: concha achatada + hélice (aro) e lóbulo
+    const ear = new THREE.SphereGeometry(0.024, 12, 10);
+    b.add(ear, { bone: 'head', color: c.skin, surface: SURF.SKIN, matrix: m4(sx * R * 0.92, hc.y - R * 0.05, hc.z - R * 0.08, 0.38, 1, 0.75, 0, sx * 0.25, 0) });
+    const helix = new THREE.TorusGeometry(0.018, 0.0055, 6, 14, Math.PI * 1.4);
+    b.add(helix, { bone: 'head', color: c.skin, surface: SURF.SKIN, matrix: m4(sx * R * 0.955, hc.y - R * 0.02, hc.z - R * 0.08, 1, 1.25, 1, 0, sx * (Math.PI / 2 - 0.25), Math.PI * 0.2) });
+    const lobe = new THREE.SphereGeometry(0.009, 8, 6);
+    b.add(lobe, { bone: 'head', color: c.skin, surface: SURF.SKIN, matrix: m4(sx * R * 0.94, hc.y - R * 0.27, hc.z - R * 0.05) });
   }
 
   // ---------------- braços
@@ -236,13 +351,37 @@ export function buildBody(a: AppearanceConfig, rig: Rig, b: SkinnedBuilder, c: P
     b.add(upper, { bone: ua, color: col('upperArm'), surface: sur('upperArm'), weights: limbWeights(ua, sh, p.upperArm, 0.18, 0.35) });
     const fore = limb(p.forearm, [[0, 0.041], [0.3, 0.045 * bf], [0.85, 0.032], [1, 0.03]], 14, 0.9);
     b.add(fore, { bone: fa, color: col('forearm'), surface: sur('forearm'), weights: limbWeights(fa, ua, p.forearm, 0.2, 0.5) });
-    // mão estilizada: palma + dedos + polegar
-    const palm = new THREE.SphereGeometry(0.042, 12, 10);
-    b.add(palm, { bone: hd, color: col('hand'), surface: sur('hand'), matrix: m4(0, -0.045, 0.004, 0.95, 1.15, 0.6), weights: () => [[hd, 0.85], [fa, 0.15]] });
-    const fingers = new THREE.CapsuleGeometry(0.026, 0.05, 4, 10);
-    b.add(fingers, { bone: hd, color: col('hand'), surface: sur('hand'), matrix: m4(0, -0.098, 0.012, 1.2, 0.85, 0.7, 0.25) });
-    const thumb = new THREE.CapsuleGeometry(0.014, 0.04, 4, 8);
-    b.add(thumb, { bone: hd, color: col('hand'), surface: sur('hand'), matrix: m4(-sx * 0.025, -0.055, 0.03, 1, 1, 1, 0.6, 0, -sx * 0.5) });
+    if (gloves === 'boxe') {
+      // luva de boxe: punho acolchoado + polegar colado + punho com velcro
+      const glove = new THREE.SphereGeometry(0.06, 18, 14);
+      b.add(glove, { bone: hd, color: c.accent, surface: SURF.LEATHER, matrix: m4(0, -0.07, 0.012, 1, 1.25, 0.95), weights: () => [[hd, 0.95], [fa, 0.05]] });
+      const gthumb = new THREE.CapsuleGeometry(0.02, 0.04, 4, 10);
+      b.add(gthumb, { bone: hd, color: c.accent, surface: SURF.LEATHER, matrix: m4(-sx * 0.045, -0.06, 0.03, 1, 1, 1, 0.3, 0, -sx * 0.35) });
+      const cuff = limb(0.07, [[0, 0.046], [0.5, 0.05], [1, 0.047]], 16, 1);
+      b.add(cuff, { bone: hd, color: new THREE.Color('#ece8df'), surface: SURF.CLOTH, matrix: m4(0, 0.03, 0.004), weights: () => [[hd, 0.6], [fa, 0.4]] });
+    } else {
+      // punho fechado: palma, quatro dedos individuais dobrados (falanges) e polegar sobre os dedos
+      const handCol = col('hand');
+      const handSur = sur('hand');
+      const palm = new THREE.SphereGeometry(0.04, 12, 10);
+      b.add(palm, { bone: hd, color: handCol, surface: handSur, matrix: m4(0, -0.045, 0.004, 1, 1.15, 0.62), weights: () => [[hd, 0.85], [fa, 0.15]] });
+      for (let f = 0; f < 4; f++) {
+        const x = sx * (0.024 - f * 0.016);
+        const len = f === 1 ? 0.026 : f === 3 ? 0.018 : 0.023;
+        // falange proximal (para frente) e média/distal (dobrada para dentro)
+        const prox = new THREE.CapsuleGeometry(0.0085, len, 3, 8);
+        b.add(prox, { bone: hd, color: handCol, surface: handSur, matrix: m4(x, -0.088, 0.02, 1, 1, 1, Math.PI / 2, 0, 0) });
+        const dist = new THREE.CapsuleGeometry(0.0078, len * 0.8, 3, 8);
+        b.add(dist, { bone: hd, color: handCol, surface: handSur, matrix: m4(x, -0.068, 0.04, 1, 1, 1, 0.15, 0, 0) });
+      }
+      const thumb = new THREE.CapsuleGeometry(0.0105, 0.03, 3, 8);
+      b.add(thumb, { bone: hd, color: handCol, surface: handSur, matrix: m4(-sx * 0.004, -0.07, 0.05, 1, 1, 1, 0, 0, sx * 1.35) });
+      if (gloves === 'mma') {
+        // protetor de nós dos dedos
+        const pad = new THREE.CapsuleGeometry(0.014, 0.05, 4, 10);
+        b.add(pad, { bone: hd, color: c.dark, surface: SURF.RUBBER, matrix: m4(sx * 0.0, -0.095, 0.026, 1, 1, 0.8, 0, 0, Math.PI / 2) });
+      }
+    }
   }
 
   // ---------------- pernas
@@ -252,14 +391,65 @@ export function buildBody(a: AppearanceConfig, rig: Rig, b: SkinnedBuilder, c: P
     b.add(thigh, { bone: th, color: col('thigh'), surface: sur('thigh'), weights: limbWeights(th, 'hips', p.thigh, 0.2, 0.45) });
     const shin = limb(p.shin, [[0, 0.05], [0.28, 0.056 * bf], [0.8, 0.038], [1, 0.035]], 14, 0.95);
     b.add(shin, { bone: sn, color: col('shin'), surface: sur('shin'), weights: limbWeights(sn, th, p.shin, 0.18, 0.5) });
-    // pé / bota
+    // pé / calçado
     const sole = new THREE.SphereGeometry(0.06, 14, 10);
     b.add(sole, { bone: ft, color: col('foot'), surface: sur('foot'), matrix: m4(0, -0.04, 0.055, 0.78, 0.6, 1.75), weights: () => [[ft, 1]] });
     const heel = new THREE.SphereGeometry(0.045, 12, 8);
     b.add(heel, { bone: ft, color: col('foot'), surface: sur('foot'), matrix: m4(0, -0.035, -0.02, 0.95, 0.9, 1) });
+    if (shoes === 'tenis' || shoes === 'botas') {
+      // solado de borracha independente (mais alto na bota)
+      const slab = new THREE.CapsuleGeometry(0.044, 0.1, 4, 12);
+      const tall = shoes === 'botas' ? 1.2 : 1;
+      b.add(slab, { bone: ft, color: shoes === 'tenis' ? new THREE.Color('#ece8df') : c.dark.clone().multiplyScalar(0.5), surface: SURF.RUBBER, matrix: m4(0, -0.072, 0.035, 1.1, 0.32 * tall, 1, Math.PI / 2, 0, 0), weights: () => [[ft, 1]] });
+    }
+    if (shoes === 'botas') {
+      // cano da bota: tubo independente envolvendo o tornozelo
+      const shaft = limb(p.shin * 0.34, [[0, 0.046], [0.5, 0.044], [1, 0.05]], 16, 1);
+      b.add(shaft, { bone: sn, color: c.dark, surface: SURF.LEATHER, matrix: m4(0, -p.shin * 0.66, 0.002), weights: () => [[sn, 0.8], [ft, 0.2]] });
+    }
+    if (shoes === 'descalco') {
+      for (let t = 0; t < 4; t++) {
+        const toe = new THREE.SphereGeometry(0.0115 - t * 0.0012, 8, 6);
+        b.add(toe, { bone: ft, color: c.skin, surface: SURF.SKIN, matrix: m4((s === 'L' ? 1 : -1) * (0.022 - t * 0.014), -0.05, 0.145 - t * 0.006, 1, 0.8, 1.2) });
+      }
+    }
   }
 
   buildOutfitExtras(a, rig, b, c, m4);
+  buildPieces(a, rig, b, c, m4);
+}
+
+/** Peças 3D independentes: shorts com cós, capuz e bolso do moletom. */
+function buildPieces(a: AppearanceConfig, rig: Rig, b: SkinnedBuilder, c: Palette, m4: (...n: number[]) => THREE.Matrix4): void {
+  const p = rig.p;
+  const bf = 0.88 + a.build * 0.3;
+  const pants = a.bottomColor ? new THREE.Color(a.bottomColor) : c.secondary;
+  if (bottomsOf(a) === 'shorts') {
+    // pernas do short: tubos folgados com barra, presos à coxa e ao quadril
+    for (const s of ['L', 'R'] as const) {
+      const th = `thigh${s}` as BoneName;
+      const leg = limb(p.thigh * 0.46, [[0, 0.09 * bf], [0.7, 0.086 * bf], [1, 0.083 * bf]], 18, 1);
+      b.add(leg, { bone: th, color: pants, surface: SURF.CLOTH, matrix: m4(0, 0.03, 0.004), weights: (l) => [[th, 0.75 + Math.min(0.25, -l.y)], ['hips', Math.max(0, 0.25 + l.y)]] });
+      const hem = new THREE.TorusGeometry(0.083 * bf, 0.006, 6, 20);
+      b.add(hem, { bone: th, color: c.accent, surface: SURF.CLOTH, matrix: m4(0, 0.03 - p.thigh * 0.46, 0.004, 1, 1, 1, Math.PI / 2, 0, 0), weights: () => [[th, 1]] });
+    }
+    // cós elástico
+    const hipR = (0.15 + (a.body === 'fem' ? 0.024 : 0)) * (0.94 + a.build * 0.12);
+    // acompanha o tronco (escala 1.05 x 0.68) na altura do quadril
+    const band = new THREE.TorusGeometry(hipR * 1.0, 0.012, 8, 32);
+    band.scale(1.05, 0.69, 1);
+    b.add(band, { bone: 'hips', color: c.accent, surface: SURF.RUBBER, matrix: m4(0, 0.03, 0, 1, 1, 1, Math.PI / 2, 0, 0), weights: () => [['hips', 0.8], ['spine', 0.2]] });
+  }
+  if (a.outfit === 'moletom') {
+    // capuz caído nas costas
+    const hood = new THREE.SphereGeometry(0.1, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.6);
+    b.add(hood, { bone: 'chest', color: c.primary, surface: SURF.CLOTH, matrix: m4(0, p.chest * 0.55 + 0.05, -0.115, 1.25, 0.7, 0.75, -1.9, 0, 0), weights: () => [['chest', 0.7], ['neck', 0.3]] });
+    // cordões
+    for (const sx of [1, -1]) {
+      const cord = new THREE.CapsuleGeometry(0.004, 0.06, 2, 6);
+      b.add(cord, { bone: 'chest', color: c.accent, surface: SURF.CLOTH, matrix: m4(sx * 0.03, p.chest * 0.5 - 0.02, 0.105 * bf) });
+    }
+  }
 }
 
 function buildOutfitExtras(a: AppearanceConfig, rig: Rig, b: SkinnedBuilder, c: Palette, m4: (...n: number[]) => THREE.Matrix4): void {

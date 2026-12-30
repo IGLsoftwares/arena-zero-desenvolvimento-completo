@@ -7,7 +7,7 @@ import * as THREE from 'three';
  *   0 pele · 1 tecido · 2 couro · 3 metal · 4 emissivo · 5 tecido brilhante.
  * - Rim light (contorno de luz estilo anime) e contorno por casco invertido.
  */
-export const SURF = { SKIN: 0, CLOTH: 1, LEATHER: 2, METAL: 3, EMISSIVE: 4, SILK: 5 } as const;
+export const SURF = { SKIN: 0, CLOTH: 1, LEATHER: 2, METAL: 3, EMISSIVE: 4, SILK: 5, RUBBER: 6 } as const;
 
 export interface RimUniforms {
   uRimColor: { value: THREE.Color };
@@ -65,10 +65,10 @@ export function createCharacterMaterial(rim: RimUniforms, fabric: THREE.Texture 
       .replace('#include <common>', `#include <common>\nvarying float vSurface;${RIM_DECL}`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
 float sId = floor(vSurface + 0.5);
-roughnessFactor = sId < 0.5 ? 0.5 : sId < 1.5 ? 0.86 : sId < 2.5 ? 0.42 : sId < 3.5 ? 0.24 : sId < 4.5 ? 0.35 : 0.3;`)
+roughnessFactor = sId < 0.5 ? 0.5 : sId < 1.5 ? 0.86 : sId < 2.5 ? 0.42 : sId < 3.5 ? 0.24 : sId < 4.5 ? 0.35 : sId < 5.5 ? 0.3 : 0.62;`)
       .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
 metalnessFactor = (sId > 2.5 && sId < 3.5) ? 0.95 : 0.0;`)
-      .replace('mapN.xy *= normalScale;', 'mapN.xy *= normalScale * ((sId > 0.5 && sId < 2.5) || sId > 4.5 ? 1.0 : 0.12);')
+      .replace('mapN.xy *= normalScale;', 'mapN.xy *= normalScale * ((sId > 0.5 && sId < 2.5) || (sId > 4.5 && sId < 5.5) ? 1.0 : sId > 5.5 ? 0.35 : 0.12);')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 if (sId > 3.5 && sId < 4.5) totalEmissiveRadiance += diffuseColor.rgb * uEmissiveBoost;`)
       .replace('#include <opaque_fragment>', RIM_APPLY);

@@ -5,7 +5,7 @@ import {
 } from '@arena-zero/shared';
 import { useApp, type SelectMode } from '../app/context';
 import { audio } from '../game/audio/AudioEngine';
-import { Attr, Head, Seg } from '../components/ui';
+import { Attr, Head } from '../components/ui';
 import { profile } from '../services/profile';
 
 const MODE_TITLE: Record<SelectMode, [string, string]> = {
@@ -22,10 +22,10 @@ export const DIFFS: Difficulty[] = ['muito_facil', 'facil', 'normal', 'dificil',
 function info(l: FighterLoadout) {
   if (l.kind === 'roster') {
     const r = ROSTER_BY_ID[l.id];
-    return { name: r.name, title: r.title, classId: r.classId, color: r.color, attrs: r.attributes, bio: r.bio, appearance: applySkin(r.appearance, l.skin ?? 0), roster: r };
+    return { name: r.name, title: r.title, classId: r.classId, color: r.color, attrs: r.attributes, bio: r.bio, appearance: applySkin(r.appearance, l.skin ?? 0), roster: r, style: r.style as string };
   }
   const c = l.character;
-  return { name: c.name, title: `${CLASSES[c.classId].name} · ${c.style}`, classId: c.classId, color: c.appearance.accent, attrs: CLASSES[c.classId].attributes, bio: CLASSES[c.classId].description, appearance: c.appearance, roster: null };
+  return { name: c.name, title: `${CLASSES[c.classId].name} · ${c.style}`, classId: c.classId, color: c.appearance.accent, attrs: CLASSES[c.classId].attributes, bio: CLASSES[c.classId].description, appearance: c.appearance, roster: null, style: c.style as string };
 }
 
 export function SelectScreen({ mode }: { mode: SelectMode }) {
@@ -49,13 +49,11 @@ export function SelectScreen({ mode }: { mode: SelectMode }) {
 
   // vitrine 3D
   useEffect(() => {
-    const entries = (two ? [p1, p2] : [focus]).map((l) => {
-      const i = info(l);
-      const anims = i.roster ? [...i.roster.specials.map((s) => s.move.anim), i.roster.ultimate.move.anim] : ['heavyPunch'];
-      return { appearance: i.appearance, classId: i.classId, anims, victory: i.roster?.victory };
-    });
-    game.showShowcase(entries, two ? 'versus' : 'center', info(two ? (picker === 0 ? p1 : p2) : focus).color);
-  }, [game, p1, p2, focus, two, picker]);
+    // um lutador grande à direita (o que está em foco), girável; a grade de cartões fica à esquerda
+    const i = info(focus);
+    const anims = i.roster ? [...i.roster.specials.map((s) => s.move.anim), i.roster.ultimate.move.anim] : ['heavyPunch'];
+    game.showShowcase([{ appearance: i.appearance, classId: i.classId, anims, victory: i.roster?.victory, intro: i.roster?.intro, modelUrl: i.roster?.modelUrl, style: i.style }], 'select', i.color);
+  }, [game, focus]);
 
   const assign = (l: FighterLoadout) => {
     sfx('uiClick');
@@ -115,88 +113,130 @@ export function SelectScreen({ mode }: { mode: SelectMode }) {
     }
   };
 
-  const tile = (l: FighterLoadout, key: string, label: string, img?: string, locked = false, badge?: string) => {
-    const sel1 = JSON.stringify({ ...p1, skin: undefined }) === JSON.stringify({ ...l, skin: undefined });
-    const sel2 = two && JSON.stringify({ ...p2, skin: undefined }) === JSON.stringify({ ...l, skin: undefined });
+  // lista navegável (teclado/controle): elenco disponível + criados
+  const entries: { l: FighterLoadout; key: string; locked: boolean; boss: boolean }[] = [
+    ...ROSTER.map((r) => ({ l: { kind: 'roster', id: r.id } as FighterLoadout, key: r.id, locked: !!r.unlock && !profile.isUnlocked(r.id), boss: !!r.boss })),
+    ...customs.map((c) => ({ l: { kind: 'custom', character: c } as FighterLoadout, key: c.id ?? c.name, locked: false, boss: false })),
+  ];
+  const same = (a: FighterLoadout, b: FighterLoadout) => JSON.stringify({ ...a, skin: undefined }) === JSON.stringify({ ...b, skin: undefined });
+  const focusIdx = Math.max(0, entries.findIndex((e) => same(e.l, focus)));
+  const move = (d: number) => {
+    const n = entries.length;
+    for (let k = 1; k <= n; k++) { const e = entries[(focusIdx + d * k + n * 4) % n]; if (!e.locked) { sfx('uiHover'); setFocus(e.l); return; } }
+  };
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.target as HTMLElement)?.tagName === 'INPUT' || (e.target as HTMLElement)?.tagName === 'SELECT') return;
+      if (e.code === 'ArrowRight') move(1);
+      else if (e.code === 'ArrowLeft') move(-1);
+      else if (e.code === 'ArrowDown') move(3);
+      else if (e.code === 'ArrowUp') move(-3);
+      else if (e.code === 'Enter' || e.code === 'Space') { const en = entries[focusIdx]; if (en && !en.locked) assign(en.l); }
+      else return;
+      e.preventDefault();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+
+  const card = (e: (typeof entries)[number]) => {
+    const i = info(e.l);
+    const style = CLASSES[i.classId].styles.find((x) => x.id === i.style)?.label ?? '';
+    const sel1 = same(p1, e.l);
+    const sel2 = two && same(p2, e.l);
+    const img = e.l.kind === 'roster' ? portraits[e.l.id] : undefined;
+    const bar = (v: number) => <span className="sb"><i style={{ width: `${(v / 10) * 100}%` }} /></span>;
     return (
-      <button key={key} className={`char-tile ${sel1 ? 'sel-1' : ''} ${sel2 ? 'sel-2' : ''} ${locked ? 'locked' : ''}`}
-        onMouseEnter={() => { sfx('uiHover'); if (!locked) setFocus(l); }} onClick={() => !locked ? assign(l) : toast('Termine o Arcade para desbloquear')}>
-        {img ? <img src={img} alt="" draggable={false} /> : <span className="display" style={{ fontSize: '2em', display: 'grid', placeItems: 'center', height: '100%' }}>{label[0]}</span>}
-        {badge && <span className="badge">{badge}</span>}
-        <span className="nm">{locked ? '???' : label}</span>
+      <button key={e.key} className={`fcard ${same(focus, e.l) ? 'focus' : ''} ${sel1 ? 'p1' : ''} ${sel2 ? 'p2' : ''} ${e.locked ? 'locked' : ''}`} style={{ ['--c' as string]: i.color }}
+        onMouseEnter={() => { if (!e.locked) setFocus(e.l); }} onClick={() => (!e.locked ? assign(e.l) : toast('Termine o Arcade para desbloquear'))}>
+        <span className="art">{img ? <img src={img} alt="" draggable={false} /> : <span className="initial">{i.name[0]}</span>}</span>
+        {sel1 && <span className="tag1">J1</span>}{sel2 && <span className="tag2">{mode === 'training' ? 'BONECO' : 'J2'}</span>}
+        {e.boss && <span className="tagb">CHEFE</span>}
+        <span className="info">
+          <b>{e.locked ? '???' : i.name}</b>
+          <small>{e.locked ? 'Bloqueado' : `${CLASSES[i.classId].name} · ${style}`}</small>
+          {!e.locked && <span className="stats"><em>FOR</em>{bar(i.attrs.forca)}<em>VEL</em>{bar(i.attrs.velocidade)}<em>TÉC</em>{bar(i.attrs.tecnica)}</span>}
+        </span>
       </button>
     );
   };
 
   const [k, t] = MODE_TITLE[mode];
+  const style = CLASSES[cur.classId].styles.find((x) => x.id === cur.style)?.label ?? '';
   return (
-    <div className="screen">
-      <Head kicker={k} title={t} right={
-        <div className="row">
-          {two && <Seg options={[{ id: 0 as const, label: 'Escolher J1' }, { id: 1 as const, label: mode === 'training' ? 'Escolher boneco' : 'Escolher J2' }]} value={picker} onChange={(v) => { setPicker(v); setFocus(v === 0 ? p1 : p2); }} />}
-          <button className="btn hot" onClick={confirm}>{mode === 'online' ? 'Confirmar' : 'Lutar'} ›</button>
-        </div>
-      } />
-      <div className="select-wrap">
-        <div className="panel panel-pad scroll col" style={{ minHeight: 0 }}>
-          <div className="kicker">Elenco</div>
-          <div className="char-grid">
-            {ROSTER.map((r) => tile({ kind: 'roster', id: r.id }, r.id, r.name, portraits[r.id], !!r.unlock && !profile.isUnlocked(r.id), r.boss ? 'CHEFE' : undefined))}
-            <button className="char-tile random" onClick={random} onMouseEnter={() => sfx('uiHover')} title="Personagem aleatório">?<span className="nm">Aleatório</span></button>
+    <div className="screen select2">
+      <Head kicker={k} title={t} />
+      <div className="sel-body">
+        <div className="sel-grid-frame">
+          <div className="sel-grid">
+            {entries.map(card)}
+            <button className="fcard random" onClick={random} onMouseEnter={() => sfx('uiHover')} title="Personagem aleatório">
+              <span className="art"><span className="initial">?</span></span>
+              <span className="info"><b>Aleatório</b><small>Sorteia um lutador</small></span>
+            </button>
+            <button className="fcard random" onClick={() => go({ id: 'creator' })} onMouseEnter={() => sfx('uiHover')}>
+              <span className="art"><span className="initial">+</span></span>
+              <span className="info"><b>Criar</b><small>Novo personagem</small></span>
+            </button>
           </div>
-          {customs.length > 0 && <>
-            <div className="kicker" style={{ marginTop: 8 }}>Criados por você</div>
-            <div className="char-grid">{customs.map((c) => tile({ kind: 'custom', character: c }, c.id ?? c.name, c.name, undefined, false, CLASSES[c.classId].name.slice(0, 4).toUpperCase()))}</div>
-          </>}
-          <button className="btn ghost small" onClick={() => go({ id: 'creator' })}>+ Criar personagem</button>
         </div>
-        <div aria-hidden />
-        <div className="panel panel-pad scroll col char-info" style={{ minHeight: 0 }}>
-          <div>
-            <div className="ttl">{CLASSES[cur.classId].name} · {cur.title}</div>
+        <div className="sel-side">
+          <div className="sel-hero">
+            <div className="kicker" style={{ color: cur.color }}>{CLASSES[cur.classId].name} · {style}</div>
             <div className="name" style={{ color: cur.color }}>{cur.name}</div>
+            <div className="ttl">{cur.title}</div>
           </div>
-          <p className="muted" style={{ fontSize: '0.82em', margin: 0 }}>{cur.bio}</p>
-          <Attr label="Força" value={cur.attrs.forca} />
-          <Attr label="Velocidade" value={cur.attrs.velocidade} />
-          <Attr label="Defesa" value={cur.attrs.defesa} />
-          <Attr label="Alcance" value={cur.attrs.alcance} />
-          <Attr label="Técnica" value={cur.attrs.tecnica} />
-          <div className="divider" />
-          {moves.map((m, i) => m && (
-            <div className="move-row" key={m.id}><span>{m.name}{m.energyCost ? <small className="muted"> · {m.energyCost} energia</small> : null}</span><span className="k">{['ESP 1', 'ESP 2', 'ESP 3', 'SUPREMO'][i]}</span></div>
-          ))}
-          {focus.kind === 'roster' && (
-            <>
-              <div className="kicker" style={{ marginTop: 6 }}>Cores</div>
-              <div className="seg">
-                {SKINS.map((s) => {
-                  const owned = s.id === 0 || profile.isUnlocked(`skin:${focus.id}:${s.id}`);
-                  return <button key={s.id} className={(focus.skin ?? 0) === s.id ? 'on' : ''} onClick={() => setSkin(s.id)} title={s.how}>{owned ? s.name : `🔒 ${s.name}`}</button>;
+          <div className="sel-sheet panel panel-pad scroll">
+            <p className="muted bio">{cur.bio}</p>
+            <Attr label="Força" value={cur.attrs.forca} />
+            <Attr label="Velocidade" value={cur.attrs.velocidade} />
+            <Attr label="Defesa" value={cur.attrs.defesa} />
+            <Attr label="Alcance" value={cur.attrs.alcance} />
+            <Attr label="Técnica" value={cur.attrs.tecnica} />
+            <div className="divider" />
+            {moves.map((m, i) => m && (
+              <div className="move-row" key={m.id}><span>{m.name}{m.energyCost ? <small className="muted"> · {m.energyCost}</small> : null}</span><span className="k">{['ESP 1', 'ESP 2', 'ESP 3', 'SUPREMO'][i]}</span></div>
+            ))}
+            {focus.kind === 'roster' && (
+              <div className="seg" style={{ marginTop: 6 }}>
+                {SKINS.map((sk) => {
+                  const owned = sk.id === 0 || profile.isUnlocked(`skin:${focus.id}:${sk.id}`);
+                  return <button key={sk.id} className={(focus.skin ?? 0) === sk.id ? 'on' : ''} onClick={() => setSkin(sk.id)} title={sk.how}>{owned ? sk.name : `🔒 ${sk.name}`}</button>;
                 })}
               </div>
-            </>
-          )}
-          {(mode === 'arcade' || mode === 'survival' || mode === 'cpu' || (mode === 'versus' && !p2Human)) && <>
-            <div className="kicker" style={{ marginTop: 6 }}>Dificuldade</div>
-            <Seg options={DIFFS.map((d) => ({ id: d, label: AI_PROFILES[d].label }))} value={diff} onChange={setDiff} />
-            <small className="muted">{AI_PROFILES[diff].description}</small>
-          </>}
-          {mode === 'versus' && <>
-            <div className="kicker" style={{ marginTop: 6 }}>Jogador 2</div>
-            <Seg options={[{ id: 'h', label: 'Humano (teclado 2 / controle 2)' }, { id: 'c', label: 'CPU' }]} value={p2Human ? 'h' : 'c'} onChange={(v) => setP2Human(v === 'h')} />
-            <div className="kicker" style={{ marginTop: 6 }}>Rounds</div>
-            <Seg options={[{ id: 1, label: 'Melhor de 1' }, { id: 2, label: 'Melhor de 3' }, { id: 3, label: 'Melhor de 5' }]} value={rounds} onChange={setRounds} />
-          </>}
-          {(two || mode === 'online') && mode !== 'online' && <>
-            <div className="kicker" style={{ marginTop: 6 }}>Arena</div>
-            <div className="seg">
-              <button className={arena === 'random' ? 'on' : ''} onClick={() => setArena('random')}>Aleatória</button>
-              {ARENAS.map((a) => <button key={a.id} className={arena === a.id ? 'on' : ''} onClick={() => setArena(a.id)} style={{ borderLeft: `3px solid ${a.color}` }}>{a.name}</button>)}
-            </div>
-          </>}
-          <small className="muted" style={{ color: ELEMENT_COLOR[def.element] }}>Elemento: {def.element}</small>
+            )}
+            <small className="muted" style={{ color: ELEMENT_COLOR[def.element] }}>Elemento: {def.element} · arraste o lutador para girar</small>
+          </div>
         </div>
+      </div>
+      <div className="sel-bar">
+        {two && <>
+          <button className={`btn small ${picker === 0 ? 'hot' : 'ghost'}`} onClick={() => { setPicker(0); setFocus(p1); }}>J1: {info(p1).name}</button>
+          <button className={`btn small ${picker === 1 ? 'hot' : 'ghost'}`} onClick={() => { setPicker(1); setFocus(p2); }}>{mode === 'training' ? 'Boneco' : 'J2'}: {info(p2).name}</button>
+        </>}
+        <button className="btn small ghost arrow" onClick={() => move(-1)} aria-label="Anterior">‹</button>
+        <button className="btn small ghost arrow" onClick={() => move(1)} aria-label="Próximo">›</button>
+        <span className="grow" />
+        {(mode === 'arcade' || mode === 'survival' || mode === 'cpu' || (mode === 'versus' && !p2Human)) && (
+          <label className="mini-select">Dificuldade
+            <select value={diff} onChange={(e) => setDiff(e.target.value as Difficulty)}>{DIFFS.map((d) => <option key={d} value={d}>{AI_PROFILES[d].label}</option>)}</select>
+          </label>
+        )}
+        {mode === 'versus' && <>
+          <label className="mini-select">J2
+            <select value={p2Human ? 'h' : 'c'} onChange={(e) => setP2Human(e.target.value === 'h')}><option value="h">Humano</option><option value="c">CPU</option></select>
+          </label>
+          <label className="mini-select">Rounds
+            <select value={rounds} onChange={(e) => setRounds(Number(e.target.value))}><option value={1}>Melhor de 1</option><option value={2}>Melhor de 3</option><option value={3}>Melhor de 5</option></select>
+          </label>
+        </>}
+        {two && (
+          <label className="mini-select">Arena
+            <select value={arena} onChange={(e) => setArena(e.target.value)}><option value="random">Aleatória</option>{ARENAS.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select>
+          </label>
+        )}
+        <button className="btn ghost" onClick={() => go({ id: 'menu' })}>Voltar</button>
+        <button className="btn hot" onClick={confirm}>{mode === 'online' ? 'Confirmar' : 'Lutar'} ›</button>
       </div>
     </div>
   );

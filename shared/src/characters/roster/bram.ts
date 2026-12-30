@@ -21,7 +21,7 @@ export const BRAM: RosterCharacter = {
     hairStyle: 'coque', hairColor: '#3b2a1c', hairTip: '#ffaa33',
     eyeStyle: 'gentil', eyeColor: '#ffaa33', eyeGlow: false, brows: 'grossas',
     outfit: 'armadura', primary: '#4a3b2a', secondary: '#7e6a4e', accent: '#ffaa33',
-    accessories: ['ombreiras', 'capa'], weapon: 'escudo', auraColor: '#ffaa33', auraIntensity: 0.6, marking: 'pintura',
+    accessories: ['ombreiras', 'capa'], weapon: 'escudo', auraColor: '#ffaa33', auraIntensity: 0.6, marking: 'pintura', faceShape: 'quadrado', facialHair: 'barba', shoes: 'botas',
   },
   specials: [
     groundWave({ id: 'bram_s1', name: 'Tremor de Raiz', element: 'earth', low: true, damage: 80, speed: 0.12, vfx: 'quake', anim: 'groundPound', description: 'Onda de choque baixa: defenda agachado.' }),

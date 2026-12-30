@@ -21,7 +21,7 @@ export const NULLIS: RosterCharacter = {
     hairStyle: 'longo', hairColor: '#f4f4ff', hairTip: '#8a5cff',
     eyeStyle: 'intenso', eyeColor: '#c4a8ff', eyeGlow: true, brows: 'retas',
     outfit: 'casaco', primary: '#0b0a14', secondary: '#e9e6ff', accent: '#8a5cff',
-    accessories: ['chifres', 'orbes', 'capa'], weapon: 'tomo', auraColor: '#8a5cff', auraIntensity: 1, marking: 'tatuagem',
+    accessories: ['chifres', 'orbes', 'capa'], weapon: 'tomo', auraColor: '#8a5cff', auraIntensity: 1, marking: 'tatuagem', faceShape: 'fino', shoes: 'botas',
   },
   specials: [
     projectile({ id: 'nullis_s1', name: 'Esfera Nula', element: 'void', damage: 92, speed: 0.11, size: 1.5, vfx: 'voidOrb', description: 'Uma esfera de nada que engole a luz.' }),

@@ -21,7 +21,7 @@ export const SUZU: RosterCharacter = {
     hairStyle: 'marias', hairColor: '#f2f7f4', hairTip: '#3dffb0',
     eyeStyle: 'gentil', eyeColor: '#3dffb0', eyeGlow: true, brows: 'arqueadas',
     outfit: 'quimono', primary: '#f4f1ea', secondary: '#c2183a', accent: '#3dffb0',
-    accessories: ['orbes', 'brincos'], weapon: 'lanterna', auraColor: '#3dffb0', auraIntensity: 0.85, marking: 'nenhuma',
+    accessories: ['orbes', 'brincos'], weapon: 'lanterna', auraColor: '#3dffb0', auraIntensity: 0.85, marking: 'nenhuma', faceShape: 'redondo', shoes: 'descalco',
   },
   specials: [
     summonCharge({ id: 'suzu_s1', name: 'Kohaku, Avante!', element: 'spirit', damage: 33, vfx: 'spiritWolf', description: 'O lobo espiritual Kohaku corre e morde três vezes.' }),

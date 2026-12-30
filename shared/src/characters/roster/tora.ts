@@ -20,8 +20,8 @@ export const TORA: RosterCharacter = {
     body: 'masc', height: 1.0, build: 0.72, headSize: 1.0, skin: '#e8b48f',
     hairStyle: 'espetado', hairColor: '#2a1210', hairTip: '#ff6a1f',
     eyeStyle: 'determinado', eyeColor: '#ff7a1a', eyeGlow: false, brows: 'grossas',
-    outfit: 'gi', primary: '#b3201a', secondary: '#1c1a1f', accent: '#ffb347',
-    accessories: ['faixa', 'cachecol'], weapon: 'manoplas', auraColor: '#ff5a1f', auraIntensity: 0.8, marking: 'cicatriz',
+    outfit: 'regata', primary: '#b3201a', secondary: '#1c1a1f', accent: '#ffb347',
+    accessories: ['faixa'], weapon: 'manoplas', auraColor: '#ff5a1f', auraIntensity: 0.8, marking: 'cicatriz', faceShape: 'quadrado', gloves: 'boxe', shoes: 'tenis', bottomColor: '#1c1a1f',
   },
   specials: [
     projectile({ id: 'tora_s1', name: 'Punho Meteoro', element: 'fire', damage: 84, speed: 0.17, vfx: 'fireball', anim: 'punchProjectile', description: 'Uma bola de fogo lançada com um soco.' }),

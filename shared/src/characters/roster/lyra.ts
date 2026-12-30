@@ -21,7 +21,7 @@ export const LYRA: RosterCharacter = {
     hairStyle: 'longo', hairColor: '#1d2a6b', hairTip: '#ffd36b',
     eyeStyle: 'gentil', eyeColor: '#ffd36b', eyeGlow: true, brows: 'arqueadas',
     outfit: 'manto', primary: '#17224d', secondary: '#f3e7c8', accent: '#ffd36b',
-    accessories: ['aureola', 'orbes'], weapon: 'cajado', auraColor: '#ffd36b', auraIntensity: 0.9, marking: 'tatuagem',
+    accessories: ['aureola', 'orbes', 'colar'], weapon: 'cajado', auraColor: '#ffd36b', auraIntensity: 0.9, marking: 'tatuagem', faceShape: 'oval',
   },
   specials: [
     meteorArc({ id: 'lyra_s1', name: 'Estrela Cadente', element: 'arcane', damage: 96, vfx: 'starfall', description: 'Uma estrela em arco que deve ser defendida em pé.' }),

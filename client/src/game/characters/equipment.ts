@@ -32,7 +32,10 @@ export interface WeaponBuild {
 }
 
 export function resolveWeapon(a: AppearanceConfig, classId: ClassId): WeaponId {
-  return a.weapon === 'auto' ? CLASSES[classId].defaultWeapon : a.weapon;
+  const w = a.weapon === 'auto' ? CLASSES[classId].defaultWeapon : a.weapon;
+  // luvas de boxe/MMA substituem as manoplas (as duas no mesmo punho se atravessariam)
+  if (w === 'manoplas' && (a.gloves === 'boxe' || a.gloves === 'mma')) return 'nenhuma';
+  return w;
 }
 
 /**
@@ -289,6 +292,61 @@ export function buildAccessories(a: AppearanceConfig, rig: Rig, b: SkinnedBuilde
         halo.rotation.x = Math.PI / 2 - 0.25;
         halo.position.set(hc.x, hc.y + R * 1.45, hc.z - R * 0.2);
         detached.push({ bone: 'head', object: halo, kind: 'halo' });
+        break;
+      }
+      case 'bone': {
+        // boné: copa justa no crânio + aba para a frente
+        const crown = new THREE.SphereGeometry(R * 1.12, 26, 12, 0, Math.PI * 2, 0, Math.PI * 0.42);
+        b.add(crown, { bone: 'head', color: c.primary, surface: SURF.CLOTH, matrix: m4(hc.x, hc.y + R * 0.08, hc.z - R * 0.02) });
+        const brim = new THREE.CylinderGeometry(R * 0.72, R * 0.72, 0.008, 24, 1, false, -Math.PI / 2, Math.PI);
+        brim.scale(1, 1, 0.9);
+        b.add(brim, { bone: 'head', color: c.accent, surface: SURF.CLOTH, matrix: m4(hc.x, hc.y + R * 0.5, hc.z + R * 0.62, -0.12) });
+        const button = new THREE.SphereGeometry(0.012, 8, 6);
+        b.add(button, { bone: 'head', color: c.accent, surface: SURF.CLOTH, matrix: m4(hc.x, hc.y + R * 1.2, hc.z - R * 0.02) });
+        break;
+      }
+      case 'oculos': {
+        // óculos escuros: duas lentes, ponte e hastes até as orelhas
+        for (const s of [-1, 1]) {
+          const lens = new THREE.CircleGeometry(R * 0.27, 18);
+          b.add(lens, { bone: 'head', color: new THREE.Color('#0d0f14'), surface: SURF.METAL, matrix: m4(s * R * 0.33, hc.y - R * 0.02, hc.z + R * 0.99, 0, s * 0.18, 0, 1.15, 0.8, 1) });
+          const rim = new THREE.TorusGeometry(R * 0.27, 0.0045, 5, 20);
+          b.add(rim, { bone: 'head', color: c.accent, surface: SURF.METAL, matrix: m4(s * R * 0.33, hc.y - R * 0.02, hc.z + R * 0.995, 0, s * 0.18, 0, 1.15, 0.8, 1) });
+          const arm = new THREE.CapsuleGeometry(0.003, R * 0.9, 2, 4);
+          b.add(arm, { bone: 'head', color: c.accent, surface: SURF.METAL, matrix: m4(s * R * 0.9, hc.y, hc.z + R * 0.45, Math.PI / 2, 0, 0) });
+        }
+        const bridge = new THREE.CapsuleGeometry(0.004, R * 0.12, 2, 4);
+        b.add(bridge, { bone: 'head', color: c.accent, surface: SURF.METAL, matrix: m4(0, hc.y + R * 0.04, hc.z + R * 1.0, 0, 0, Math.PI / 2) });
+        break;
+      }
+      case 'colar': {
+        // corrente no pescoço com pingente
+        const nb = rig.bind.neck.clone().sub(rig.bind.chest);
+        const chain = new THREE.TorusGeometry(0.075, 0.005, 6, 28);
+        b.add(chain, { bone: 'chest', color: new THREE.Color('#e8c46a'), surface: SURF.METAL, matrix: m4(0, nb.y - 0.035, 0.03, Math.PI / 2 - 0.35, 0, 0, 1, 1.05, 1) });
+        const pend = new THREE.OctahedronGeometry(0.016, 0);
+        b.add(pend, { bone: 'chest', color: c.accent, surface: SURF.EMISSIVE, matrix: m4(0, nb.y - 0.085, 0.112, 0, 0, 0, 1, 1.4, 0.6) });
+        break;
+      }
+      case 'pulseiras': {
+        for (const s of ['L', 'R'] as const) {
+          for (let i = 0; i < 2; i++) {
+            const band = new THREE.TorusGeometry(0.036, 0.0055, 6, 18);
+            b.add(band, { bone: `forearm${s}`, color: i ? c.accent : new THREE.Color('#e8c46a'), surface: i ? SURF.RUBBER : SURF.METAL, matrix: m4(0, -rig.p.forearm * (0.78 + i * 0.07), 0, Math.PI / 2, 0, 0) });
+          }
+        }
+        break;
+      }
+      case 'capacete': {
+        // protetor de cabeça de treino: casco acolchoado aberto no rosto + protetores de bochecha
+        const shell = new THREE.SphereGeometry(R * 1.16, 28, 18, Math.PI / 2 + 0.95, Math.PI * 2 - 1.9, 0, Math.PI * 0.72);
+        b.add(shell, { bone: 'head', color: c.accent, surface: SURF.LEATHER, matrix: m4(hc.x, hc.y + R * 0.02, hc.z - R * 0.02) });
+        for (const s of [-1, 1]) {
+          const cheek = new THREE.SphereGeometry(R * 0.32, 12, 10);
+          b.add(cheek, { bone: 'head', color: c.accent, surface: SURF.LEATHER, matrix: m4(s * R * 0.78, hc.y - R * 0.42, hc.z + R * 0.42, 0, 0, 0, 0.55, 1, 0.9) });
+        }
+        const strap = new THREE.TorusGeometry(R * 0.72, 0.008, 5, 22, Math.PI);
+        b.add(strap, { bone: 'head', color: new THREE.Color('#1a1a1f'), surface: SURF.RUBBER, matrix: m4(hc.x, hc.y - R * 0.55, hc.z + R * 0.1, 0, 0, Math.PI) });
         break;
       }
       case 'orbes': {

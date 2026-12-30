@@ -20,8 +20,8 @@ export const GAEL: RosterCharacter = {
     body: 'masc', height: 1.12, build: 1.0, headSize: 0.95, skin: '#c98d66',
     hairStyle: 'moicano', hairColor: '#1a1210', hairTip: '#ffd84a',
     eyeStyle: 'determinado', eyeColor: '#ffb347', eyeGlow: false, brows: 'grossas',
-    outfit: 'jaqueta', primary: '#2a2f8a', secondary: '#ffd84a', accent: '#ffd84a',
-    accessories: ['mascara', 'ombreiras'], weapon: 'manoplas', auraColor: '#ffd84a', auraIntensity: 0.7, marking: 'pintura',
+    outfit: 'rashguard', primary: '#2a2f8a', secondary: '#ffd84a', accent: '#ffd84a',
+    accessories: ['ombreiras', 'colar'], weapon: 'manoplas', auraColor: '#ffd84a', auraIntensity: 0.7, marking: 'pintura', faceShape: 'quadrado', facialHair: 'cavanhaque', gloves: 'faixas', shoes: 'botas',
   },
   specials: [
     commandGrab({ id: 'gael_s1', name: 'Suplex Solar', element: 'light', damage: 180, vfx: 'grabFlash', description: 'Agarrão especial: não pode ser escapado.' }),

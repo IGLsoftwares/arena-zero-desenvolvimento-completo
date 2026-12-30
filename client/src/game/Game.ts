@@ -67,7 +67,7 @@ export class Game {
   }
 
   /** Renderiza um retrato (busto) do personagem para a interface. */
-  makePortrait(app: AppearanceConfig, classId: ClassId, skin = 0, size = 192): string {
+  makePortrait(app: AppearanceConfig, classId: ClassId, skin = 0, size = 288): string {
     const r = this.engine.renderer;
     const scene = new THREE.Scene();
     scene.background = new THREE.Color('#14121c');

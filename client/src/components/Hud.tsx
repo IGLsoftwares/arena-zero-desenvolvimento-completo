@@ -7,39 +7,38 @@ function useHud(bus: HudBus): HudState | null {
   return useSyncExternalStore((cb) => bus.subscribe(cb), () => bus.state, () => bus.state);
 }
 
-function Side({ f, right, roundsToWin, portrait }: { f: FighterHud; right: boolean; roundsToWin: number; portrait?: string }) {
+/**
+ * Um lado do HUD, no mínimo que a luta precisa: retrato, nome, vida e energia.
+ * Guarda só aparece quando está gasta; supremo pronto e despertar viram brilho, não texto.
+ */
+function Side({ f, right, portrait }: { f: FighterHud; right: boolean; portrait?: string }) {
   const hpPct = Math.max(0, f.hp / f.maxHp) * 100;
   const lagPct = Math.max(hpPct, f.lag * 100);
   const shieldPct = Math.min(100, (f.shield / f.maxHp) * 100);
-  const segs = [0, 1, 2, 3];
+  const guardPct = (f.guard / f.guardMax) * 100;
+  const ultReady = f.energy >= 100;
   return (
     <div className={`hud-side ${right ? 'right' : ''}`}>
-      <div className="portrait" style={{ borderColor: f.color }}>{portrait ? <img src={portrait} alt="" /> : null}</div>
+      <div className={`portrait ${f.canAwaken ? 'awaken' : ''}`} style={{ borderColor: f.color }}>{portrait ? <img src={portrait} alt="" /> : null}</div>
       <div className="bars">
-        <div className="nameplate"><span style={{ color: f.awakened ? f.color : undefined }}>{f.name.toUpperCase()}</span><small>{f.title}</small></div>
+        <div className="nameplate"><span style={{ color: f.awakened ? f.color : undefined }}>{f.name.toUpperCase()}</span></div>
         <div className={`hp ${hpPct < 25 ? 'low' : ''}`} role="progressbar" aria-valuenow={Math.round(hpPct)} aria-label={`Vida de ${f.name}`}>
           <i className="lag" style={{ width: `${lagPct}%` }} />
           <i className="cur" style={{ width: `${hpPct}%` }} />
           {shieldPct > 0 && <i className="shield" style={{ width: `${shieldPct}%` }} />}
         </div>
-        <div className={`energy ${f.energy >= 100 ? 'full' : ''}`} aria-label={`Energia ${Math.round(f.energy)}`}>
-          {segs.map((s) => <b key={s}><i style={{ width: `${Math.max(0, Math.min(1, (f.energy - s * 25) / 25)) * 100}%` }} /></b>)}
+        <div className={`energy ${ultReady ? 'full' : ''}`} aria-label={ultReady ? 'Supremo pronto' : `Energia ${Math.round(f.energy)}`}>
+          <i style={{ width: `${Math.min(100, f.energy)}%` }} />
+          <b /><b /><b />
         </div>
-        <div className="guard"><i style={{ width: `${(f.guard / f.guardMax) * 100}%` }} /></div>
-        <div className="row" style={{ gap: 8, flexDirection: right ? 'row-reverse' : 'row' }}>
-          <div className="wins">{Array.from({ length: roundsToWin }, (_, i) => <span key={i} className={i < f.wins ? 'on' : ''} />)}</div>
-          <div className="skills">
-            {[0, 1, 2].map((i) => {
-              const ready = f.cooldowns[i] <= 0 && f.energy >= f.specialCosts[i];
-              return <span key={i} className={`skill ${ready ? 'ok' : ''}`} title={f.specialNames[i]}>{i + 1}{f.cooldowns[i] > 0 && <span className="cd" style={{ height: `${Math.min(100, f.cooldowns[i] / 3)}%` }} />}</span>;
-            })}
-            <span className={`skill ${f.energy >= 100 ? 'ok' : ''}`} title={f.ultName} style={{ width: 'auto', padding: '0 5px' }}>SUP</span>
-            {f.canAwaken && <span className="skill ok" style={{ width: 'auto', padding: '0 5px', borderColor: 'var(--gold)', color: 'var(--gold)' }}>DESP</span>}
-          </div>
-        </div>
+        <div className={`guard ${guardPct < 99 ? 'show' : ''}`}><i style={{ width: `${guardPct}%` }} /></div>
       </div>
     </div>
   );
+}
+
+function Wins({ n, of, right }: { n: number; of: number; right?: boolean }) {
+  return <div className={`wins ${right ? 'right' : ''}`}>{Array.from({ length: of }, (_, i) => <span key={i} className={i < n ? 'on' : ''} />)}</div>;
 }
 
 export function Hud({ bus, onPause }: { bus: HudBus; onPause: () => void }) {
@@ -61,15 +60,18 @@ export function Hud({ bus, onPause }: { bus: HudBus; onPause: () => void }) {
     <div className="hud">
       {showSpeed && <div className="speedlines" />}
       <div className="hud-top">
-        <Side f={a} right={false} roundsToWin={s.roundsToWin} portrait={p[a.portrait]} />
-        <div className={`timer ${s.timer <= 10 && !s.infinite ? 'low' : ''}`}>{s.infinite ? '∞' : s.timer}<small>ROUND {s.round}</small></div>
-        <Side f={b} right roundsToWin={s.roundsToWin} portrait={p[b.portrait]} />
+        <Side f={a} right={false} portrait={p[a.portrait]} />
+        <div className="center">
+          <div className={`timer ${s.timer <= 10 && !s.infinite ? 'low' : ''}`}>{s.infinite ? '∞' : s.timer}</div>
+          {!s.training && <div className="rounds"><Wins n={a.wins} of={s.roundsToWin} /><Wins n={b.wins} of={s.roundsToWin} right /></div>}
+        </div>
+        <Side f={b} right portrait={p[b.portrait]} />
       </div>
       <button className="pause-btn" onClick={onPause} aria-label="Pausar">II</button>
       {s.online && <OnlineBadge />}
       {[a, b].map((f, i) => f.combo >= 2 && (
         <div key={`${i}-${f.combo}`} className={`combo ${i === 0 ? 'left' : 'right'}`}>
-          <div className="n">{f.combo}</div><div className="t">GOLPES</div><div className="d">{f.comboDamage} de dano</div>
+          <div className="n">{f.combo}</div><div className="t">GOLPES</div>{s.training && <div className="d">{f.comboDamage} de dano</div>}
         </div>
       ))}
       {big && (

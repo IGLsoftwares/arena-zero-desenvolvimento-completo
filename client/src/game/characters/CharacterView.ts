@@ -42,7 +42,7 @@ export class CharacterView {
     const app = appearanceOf(loadout);
     const modelUrl = loadout.kind === 'roster' ? ROSTER_BY_ID[loadout.id]?.modelUrl : undefined;
     this.model = createFighterModel(app, def.classId, opts, modelUrl);
-    this.animator = new Animator(def.classId, scenesOf(loadout, def.classId), this.model.weapons.length > 0 && this.model.weapons[0].hand !== 'forearmL');
+    this.animator = new Animator(def.classId, scenesOf(loadout, def.classId), this.model.weapons.length > 0 && this.model.weapons[0].hand !== 'forearmL', def.style);
     this.trail = new Trail(new THREE.Color(ELEMENT_COLOR[def.element] ?? '#ffffff'));
   }
 

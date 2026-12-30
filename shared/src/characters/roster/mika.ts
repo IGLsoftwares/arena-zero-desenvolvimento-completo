@@ -18,10 +18,10 @@ export const MIKA: RosterCharacter = {
   attributes: { forca: 7, velocidade: 9, defesa: 5, alcance: 6, tecnica: 8 },
   appearance: {
     body: 'fem', height: 0.97, build: 0.45, headSize: 1.02, skin: '#f6cfb4',
-    hairStyle: 'marias', hairColor: '#1b2a5a', hairTip: '#8fb8ff',
+    hairStyle: 'chanel', hairColor: '#1b2a5a', hairTip: '#8fb8ff',
     eyeStyle: 'intenso', eyeColor: '#8fb8ff', eyeGlow: true, brows: 'finas',
-    outfit: 'traje', primary: '#141a2e', secondary: '#2c3f7a', accent: '#8fb8ff',
-    accessories: ['visor', 'brincos'], weapon: 'manoplas', auraColor: '#8fb8ff', auraIntensity: 0.8, marking: 'nenhuma',
+    outfit: 'regata', primary: '#141a2e', secondary: '#2c3f7a', accent: '#8fb8ff',
+    accessories: ['faixa', 'pulseiras', 'brincos'], weapon: 'manoplas', auraColor: '#8fb8ff', auraIntensity: 0.8, marking: 'nenhuma', faceShape: 'fino', gloves: 'mma', shoes: 'descalco',
   },
   specials: [
     groundWave({ id: 'mika_s1', name: 'Chute Trovão', element: 'lightning', damage: 78, speed: 0.19, anim: 'roundhouse', vfx: 'lightningWave', description: 'Um chute que dispara uma onda elétrica pelo chão.' }),

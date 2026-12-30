@@ -92,11 +92,35 @@ export const ease = {
 // =====================================================================================
 
 const D = 0.07;
+/** Postura de guarda: a do estilo de luta quando existir, senão a da classe. */
+export function stanceFor(cls: string, style?: string): PoseSpec {
+  return (style && STANCES[style]) || STANCES[cls] || STANCES.lutador;
+}
+
 export const STANCES: Record<string, PoseSpec> = {
   lutador: {
     y: -D, yaw: -0.35, turn: -0.15, lean: 0.08, head: { nod: 0.12, turn: 0.42 },
     armL: { fwd: 1.05, out: 0.12, bend: 1.75, twist: 0.25 }, armR: { fwd: 0.75, out: 0.22, bend: 2.15, twist: 0.2 },
     legL: leg(D, 0.38, 0.06), legR: leg(D, -0.22, 0.1),
+  },
+  // ---- posturas por estilo de luta (sobrepõem a da classe na guarda/parado)
+  /** boxe: guarda alta e fechada, queixo baixo, peso na ponta dos pés */
+  boxe: {
+    y: -D * 1.1, yaw: -0.42, turn: -0.22, lean: 0.14, head: { nod: 0.24, turn: 0.45 },
+    armL: { fwd: 1.25, out: 0.05, bend: 2.05, twist: 0.35 }, armR: { fwd: 1.05, out: 0.12, bend: 2.35, twist: 0.3 },
+    legL: leg(D * 1.1, 0.3, 0.08), legR: leg(D * 1.1, -0.26, 0.12),
+  },
+  /** kickboxing: base mais aberta e de lado, mãos mais baixas, perna da frente leve para chutar */
+  chutes: {
+    y: -D * 0.8, yaw: -0.6, turn: -0.12, lean: 0.02, head: { nod: 0.1, turn: 0.55 },
+    armL: { fwd: 0.95, out: 0.2, bend: 1.6, twist: 0.2 }, armR: { fwd: 0.7, out: 0.28, bend: 1.95, twist: 0.2 },
+    legL: leg(D * 0.8, 0.42, 0.04), legR: leg(D * 0.8, -0.3, 0.14),
+  },
+  /** luta agarrada: base baixa e larga, tronco inclinado, braços abertos para agarrar */
+  agarrao: {
+    y: -D * 1.7, yaw: -0.25, turn: -0.08, lean: 0.3, head: { nod: 0.05, turn: 0.32 },
+    armL: { fwd: 0.95, out: 0.45, bend: 1.05, twist: 0.1 }, armR: { fwd: 0.85, out: 0.5, bend: 1.2, twist: 0.1 },
+    legL: leg(D * 1.7, 0.34, 0.16), legR: leg(D * 1.7, -0.3, 0.2),
   },
   espadachim: {
     y: -D, yaw: -0.5, turn: -0.1, lean: 0.06, head: { nod: 0.08, turn: 0.5 },
