@@ -1,0 +1,11 @@
+{
+  "name": "ARENA ZERO",
+  "short_name": "ARENA ZERO",
+  "description": "Jogo de luta 3D com estética anime.",
+  "start_url": "/",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#07070b",
+  "theme_color": "#07070b",
+  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

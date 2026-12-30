@@ -1,0 +1,20 @@
+{
+  "name": "arena-zero",
+  "version": "0.1.0-beta",
+  "private": true,
+  "description": "ARENA ZERO — jogo de luta 2.5D em 3D para navegador (React + Three.js + Socket.IO)",
+  "workspaces": ["shared", "server", "client"],
+  "scripts": {
+    "dev": "concurrently -n server,client -c red,cyan \"npm run dev -w server\" \"npm run dev -w client\"",
+    "build": "npm run build -w client && npm run build -w server",
+    "start": "npm run start -w server",
+    "typecheck": "tsc -p shared --noEmit && tsc -p server --noEmit && tsc -p client --noEmit",
+    "test": "npm run test -w shared && npm run test -w server",
+    "db:up": "docker compose up -d postgres redis"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0",
+    "typescript": "~5.9.3"
+  },
+  "engines": { "node": ">=20" }
+}

@@ -1,0 +1,21 @@
+# dependências e builds (recriados com npm install / npm run build)
+node_modules
+dist
+.vite
+*.tsbuildinfo
+coverage
+
+# dados locais do servidor em desenvolvimento
+.data
+
+# variáveis de ambiente e segredos (o modelo .env.example fica versionado)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# pacotes gerados e lixo de sistema
+*.zip
+*.log
+.DS_Store
